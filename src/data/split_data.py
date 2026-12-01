@@ -14,17 +14,50 @@ def main() -> None:
     data_cfg = cfg["data"]
     df = pd.read_csv(data_cfg["manifest_csv"])
 
-    # Use 5-fold StratifiedGroupKFold: 3 folds train (60%), 1 fold val (20%), 1 fold test (20%)
-    sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
-    folds = list(sgkf.split(df, df["location_label"], groups=df["recording_id"]))
+    all_classes = set(df["location_label"].unique())
+    min_recordings = int(df.groupby("location_label")["recording_id"].nunique().min())
+    n_splits = max(3, min(5, min_recordings))
 
-    test_idx = folds[0][1]
-    val_idx = folds[1][1]
-    train_idx = [i for i in range(len(df)) if i not in set(test_idx) and i not in set(val_idx)]
+    # Find fold assignment where every class appears in train, val, and test with zero recording overlap
+    best_split = None
+    for offset in range(10):
+        sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed + offset)
+        folds = [test_idx for _, test_idx in sgkf.split(df, df["location_label"], groups=df["recording_id"])]
 
-    train_df = df.iloc[train_idx].reset_index(drop=True)
-    val_df = df.iloc[val_idx].reset_index(drop=True)
-    test_df = df.iloc[test_idx].reset_index(drop=True)
+        for i in range(n_splits):
+            for j in range(n_splits):
+                if i == j:
+                    continue
+                test_idx = set(folds[i])
+                val_idx = set(folds[j])
+                train_idx = [k for k in range(len(df)) if k not in test_idx and k not in val_idx]
+
+                tr = df.iloc[train_idx]
+                va = df.iloc[list(val_idx)]
+                te = df.iloc[list(test_idx)]
+
+                if (
+                    set(tr["location_label"]) == all_classes
+                    and set(va["location_label"]) == all_classes
+                    and set(te["location_label"]) == all_classes
+                ):
+                    best_split = (
+                        tr.reset_index(drop=True),
+                        va.reset_index(drop=True),
+                        te.reset_index(drop=True),
+                    )
+                    break
+            if best_split is not None:
+                break
+        if best_split is not None:
+            break
+
+    if best_split is None:
+        raise RuntimeError(
+            "Could not find a leak-free group split covering all classes in train, val, and test."
+        )
+
+    train_df, val_df, test_df = best_split
 
     # Verify zero recording leakage
     assert set(train_df["recording_id"]).isdisjoint(set(val_df["recording_id"]))
@@ -38,7 +71,10 @@ def main() -> None:
     test_df.to_csv(splits_dir / "test.csv", index=False)
 
     print(
-        f"Splits saved -> train: {len(train_df)}, val: {len(val_df)}, test: {len(test_df)}"
+        f"Splits saved (n_splits={n_splits}) -> "
+        f"train: {len(train_df)} ({train_df['recording_id'].nunique()} recs), "
+        f"val: {len(val_df)} ({val_df['recording_id'].nunique()} recs), "
+        f"test: {len(test_df)} ({test_df['recording_id'].nunique()} recs)"
     )
 
 

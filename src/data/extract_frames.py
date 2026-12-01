@@ -15,36 +15,52 @@ def load_face_detector() -> Cascade:
 
 
 def anonymize_faces(frame: np.ndarray, detector: Cascade | None) -> np.ndarray:
-    """Detect and apply strong Gaussian blur to faces on the full-resolution frame."""
+    """Detect faces on a downscaled copy for speed and Gaussian-blur them on the original frame."""
     if detector is None:
         return frame
 
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
     h_img, w_img = gray.shape[:2]
-    max_dim = max(40, min(h_img, w_img) // 2)
+
+    max_detect_side = 640
+    scale = min(1.0, max_detect_side / max(h_img, w_img))
+    if scale < 1.0:
+        detect_gray = cv2.resize(
+            gray,
+            (int(w_img * scale), int(h_img * scale)),
+            interpolation=cv2.INTER_AREA,
+        )
+    else:
+        detect_gray = gray
+
+    dh, dw = detect_gray.shape[:2]
+    max_dim = max(40, min(dh, dw) // 2)
 
     detected = detector.detect_multi_scale(
-        img=gray,
-        scale_factor=1.2,
-        step_ratio=1,
-        min_size=(24, 24),
+        img=detect_gray,
+        scale_factor=1.25,
+        step_ratio=1.5,
+        min_size=(20, 20),
         max_size=(max_dim, max_dim),
     )
     if not detected:
         return frame
 
     out = frame.copy()
+    inv_scale = 1.0 / scale
     for patch in detected:
-        y = max(0, int(patch["r"]))
-        x = max(0, int(patch["c"]))
-        h = int(patch["height"])
-        w = int(patch["width"])
-        roi = out[y : y + h, x : x + w]
+        y = max(0, int(patch["r"] * inv_scale))
+        x = max(0, int(patch["c"] * inv_scale))
+        h = int(patch["height"] * inv_scale)
+        w = int(patch["width"] * inv_scale)
+        y2 = min(h_img, y + h)
+        x2 = min(w_img, x + w)
+        roi = out[y:y2, x:x2]
         if roi.size == 0:
             continue
-        kW = max(15, (w // 3) | 1)
-        kH = max(15, (h // 3) | 1)
-        out[y : y + h, x : x + w] = cv2.GaussianBlur(roi, (kW, kH), 30)
+        kW = max(15, ((x2 - x) // 3) | 1)
+        kH = max(15, ((y2 - y) // 3) | 1)
+        out[y:y2, x:x2] = cv2.GaussianBlur(roi, (kW, kH), 30)
     return out
 
 
@@ -101,6 +117,7 @@ def main() -> None:
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         duration_sec = total_frames / fps
 
+        vid_count = 0
         t = 0.0
         while t <= duration_sec:
             matched = group[(group["start_time"] <= t) & (group["end_time"] >= t)]
@@ -132,15 +149,17 @@ def main() -> None:
                             "timestamp_sec": round(t, 2),
                         }
                     )
+                    vid_count += 1
             t += interval_sec
 
         cap.release()
+        print(f"Processed {video_name} -> {vid_count} frames", flush=True)
 
     manifest_df = pd.DataFrame(manifest_rows)
     manifest_out = Path(params["manifest_csv"])
     manifest_out.parent.mkdir(parents=True, exist_ok=True)
     manifest_df.to_csv(manifest_out, index=False)
-    print(f"Extracted {len(manifest_df)} frames (blur_faces={blur_faces}) -> {manifest_out}")
+    print(f"Extracted {len(manifest_df)} frames (blur_faces={blur_faces}) -> {manifest_out}", flush=True)
 
 
 if __name__ == "__main__":

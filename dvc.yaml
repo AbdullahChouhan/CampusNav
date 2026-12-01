@@ -1,6 +1,6 @@
 stages:
   extract_frames:
-    cmd: python src/data/extract_frames.py
+    cmd: python -m src.data.extract_frames
     deps:
       - src/data/extract_frames.py
       - data/annotations/video_intervals.csv
@@ -15,7 +15,7 @@ stages:
       - data/processed/dataset_manifest.csv
 
   validate_data:
-    cmd: python src/data/validate_data.py
+    cmd: python -m src.data.validate_data
     deps:
       - src/data/validate_data.py
       - data/processed/dataset_manifest.csv
@@ -26,7 +26,7 @@ stages:
       - reports/metrics/validation_report.json
 
   split_data:
-    cmd: python src/data/split_data.py
+    cmd: python -m src.data.split_data
     deps:
       - src/data/split_data.py
       - data/processed/dataset_manifest.csv
@@ -42,7 +42,7 @@ stages:
       - data/splits/test.csv
 
   train_baseline:
-    cmd: python src/models/train_svm.py
+    cmd: python -m src.models.train_svm
     deps:
       - src/models/train_svm.py
       - src/tracking/mlflow_utils.py
@@ -56,7 +56,7 @@ stages:
       - models/svm_baseline.joblib
 
   train_main:
-    cmd: python src/models/train_resnet.py
+    cmd: python -m src.models.train_resnet
     deps:
       - src/models/train_resnet.py
       - src/tracking/mlflow_utils.py
@@ -71,7 +71,7 @@ stages:
       - models/resnet18_main.pth
 
   evaluate_baseline:
-    cmd: python src/evaluation/evaluate.py --model baseline
+    cmd: python -m src.evaluation.evaluate --model baseline
     deps:
       - src/evaluation/evaluate.py
       - src/tracking/mlflow_utils.py
@@ -86,7 +86,7 @@ stages:
       - reports/figures/baseline_confusion_matrix.png
 
   evaluate_main:
-    cmd: python src/evaluation/evaluate.py --model main
+    cmd: python -m src.evaluation.evaluate --model main
     deps:
       - src/evaluation/evaluate.py
       - src/tracking/mlflow_utils.py
@@ -101,7 +101,7 @@ stages:
       - reports/figures/main_confusion_matrix.png
 
   register_model:
-    cmd: python src/tracking/register_model.py
+    cmd: python -m src.tracking.register_model
     deps:
       - src/tracking/register_model.py
       - src/tracking/mlflow_utils.py
