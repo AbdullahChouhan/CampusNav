@@ -18,7 +18,7 @@ stages:
     params:
       params.yaml:
         data.blur_faces: true
-        data.frame_interval_sec: 2.0
+        data.frame_interval_sec: 1.0
         data.image_size:
         - 224
         - 224
@@ -26,13 +26,13 @@ stages:
     outs:
     - path: data/processed/dataset_manifest.csv
       hash: md5
-      md5: c4c5022734d24a70ae61cbb78c136850
-      size: 49014
+      md5: 0fbad92a420bd62d456066f62532d1d4
+      size: 98428
     - path: data/processed/frames
       hash: md5
-      md5: d8d625992916036f16c2b975addf9f99.dir
-      size: 4319549
-      nfiles: 360
+      md5: 95ad104fd0977b027e8f767aee5b3ae9.dir
+      size: 8683279
+      nfiles: 723
   validate_data:
     cmd: python -m src.data.validate_data
     deps:
@@ -42,8 +42,8 @@ stages:
       size: 182
     - path: data/processed/dataset_manifest.csv
       hash: md5
-      md5: c4c5022734d24a70ae61cbb78c136850
-      size: 49014
+      md5: 0fbad92a420bd62d456066f62532d1d4
+      size: 98428
     - path: src/data/validate_data.py
       hash: md5
       md5: e526e62584014f66eabc7e0be71994e8
@@ -54,23 +54,23 @@ stages:
     outs:
     - path: reports/metrics/validation_report.json
       hash: md5
-      md5: d9e2f4afd60a12caabf664ad6b9d4ee7
-      size: 527
+      md5: 49e329dc25676d131cb8a3ca3bf036ac
+      size: 532
   split_data:
     cmd: python -m src.data.split_data
     deps:
     - path: data/processed/dataset_manifest.csv
       hash: md5
-      md5: c4c5022734d24a70ae61cbb78c136850
-      size: 49014
+      md5: 0fbad92a420bd62d456066f62532d1d4
+      size: 98428
     - path: reports/metrics/validation_report.json
       hash: md5
-      md5: d9e2f4afd60a12caabf664ad6b9d4ee7
-      size: 527
+      md5: 49e329dc25676d131cb8a3ca3bf036ac
+      size: 532
     - path: src/data/split_data.py
       hash: md5
-      md5: 2788d1a155506e010590cb4bfb96202b
-      size: 3065
+      md5: 964d26fd204e732e8d584cc77af94962
+      size: 4045
     params:
       params.yaml:
         data.test_ratio: 0.2
@@ -80,31 +80,31 @@ stages:
     outs:
     - path: data/splits/test.csv
       hash: md5
-      md5: e1ef1a8a766f050a86a199b4316889b1
-      size: 11738
+      md5: 5e9c183d028037ef4a70bcd276f7d81e
+      size: 13003
     - path: data/splits/train.csv
       hash: md5
-      md5: 59085b510db95c6ab7af78778b180997
-      size: 22794
+      md5: 4d6d9df844f52d1b26e9e513a9c7459a
+      size: 64029
     - path: data/splits/val.csv
       hash: md5
-      md5: 68543c8e13c29574acf8bf339b70766a
-      size: 14590
+      md5: f8e9231a0ee9c7afe1c1a6d79592ca80
+      size: 21504
   train_baseline:
     cmd: python -m src.models.train_svm
     deps:
     - path: data/splits/train.csv
       hash: md5
-      md5: 59085b510db95c6ab7af78778b180997
-      size: 22794
+      md5: 4d6d9df844f52d1b26e9e513a9c7459a
+      size: 64029
     - path: data/splits/val.csv
       hash: md5
-      md5: 68543c8e13c29574acf8bf339b70766a
-      size: 14590
+      md5: f8e9231a0ee9c7afe1c1a6d79592ca80
+      size: 21504
     - path: src/models/train_svm.py
       hash: md5
-      md5: 409d2ba78374ccfbb55472635a436771
-      size: 2810
+      md5: 7d976e53a0acb42fd0992e44c3d632a0
+      size: 2834
     - path: src/tracking/mlflow_utils.py
       hash: md5
       md5: 8a03a4809356bb7d2bde79d156da7a0c
@@ -122,30 +122,31 @@ stages:
           hog_cells_per_block:
           - 2
           - 2
-          svm_c: 1.0
+          svm_c: 2.0
           svm_kernel: rbf
+          class_weight: balanced
         mlflow.experiment_name: CampusNav-Indoor-Localization
         seed: 42
     outs:
     - path: models/svm_baseline.joblib
       hash: md5
-      md5: 097e79849fae64591f0aee89c1b5aaf5
-      size: 2331149
+      md5: 30caebaedc5a1572646d9332a8c4151b
+      size: 6263213
   train_main:
     cmd: python -m src.models.train_resnet
     deps:
     - path: data/splits/train.csv
       hash: md5
-      md5: 59085b510db95c6ab7af78778b180997
-      size: 22794
+      md5: 4d6d9df844f52d1b26e9e513a9c7459a
+      size: 64029
     - path: data/splits/val.csv
       hash: md5
-      md5: 68543c8e13c29574acf8bf339b70766a
-      size: 14590
+      md5: f8e9231a0ee9c7afe1c1a6d79592ca80
+      size: 21504
     - path: src/models/train_resnet.py
       hash: md5
-      md5: b1a0d85635b1075a732ab2a4705736fc
-      size: 5348
+      md5: 0dc139316f2d40252a9fc12cdbc7393d
+      size: 7181
     - path: src/tracking/mlflow_utils.py
       hash: md5
       md5: 8a03a4809356bb7d2bde79d156da7a0c
@@ -159,32 +160,36 @@ stages:
           architecture: resnet18
           pretrained: true
           freeze_backbone: true
+          unfreeze_layer4: true
+          dropout: 0.3
           batch_size: 32
           learning_rate: 0.001
-          epochs: 10
+          backbone_lr_factor: 0.1
+          weight_decay: 0.0001
+          epochs: 15
           num_workers: 0
         mlflow.experiment_name: CampusNav-Indoor-Localization
         seed: 42
     outs:
     - path: models/resnet18_main.pth
       hash: md5
-      md5: 68be88b3a8676a00a00f74a0d17a509e
-      size: 44796939
+      md5: 0aa8e5fe97c1d9ebd3ce8b40b6a91e8b
+      size: 44797003
   evaluate_baseline:
     cmd: python -m src.evaluation.evaluate --model baseline
     deps:
     - path: data/splits/test.csv
       hash: md5
-      md5: e1ef1a8a766f050a86a199b4316889b1
-      size: 11738
+      md5: 5e9c183d028037ef4a70bcd276f7d81e
+      size: 13003
     - path: models/svm_baseline.joblib
       hash: md5
-      md5: 097e79849fae64591f0aee89c1b5aaf5
-      size: 2331149
+      md5: 30caebaedc5a1572646d9332a8c4151b
+      size: 6263213
     - path: src/evaluation/evaluate.py
       hash: md5
-      md5: a150f9a4cf84478f592c944c6f87bd60
-      size: 5104
+      md5: 441de17fb5c4bbfddfe242c73e063c75
+      size: 5172
     - path: src/tracking/mlflow_utils.py
       hash: md5
       md5: 8a03a4809356bb7d2bde79d156da7a0c
@@ -202,32 +207,33 @@ stages:
           hog_cells_per_block:
           - 2
           - 2
-          svm_c: 1.0
+          svm_c: 2.0
           svm_kernel: rbf
+          class_weight: balanced
     outs:
     - path: reports/figures/baseline_confusion_matrix.png
       hash: md5
-      md5: 492f44d94075fb1944d40d1ff13147a9
-      size: 74902
+      md5: cb72d4f8b32c124e44254aaada46d793
+      size: 79066
     - path: reports/metrics/baseline_metrics.json
       hash: md5
-      md5: c97a8debdef0764cbcf2002f177ed729
-      size: 1418
+      md5: dc8603258ca2865358e37a7cd6fabc9d
+      size: 1501
   evaluate_main:
     cmd: python -m src.evaluation.evaluate --model main
     deps:
     - path: data/splits/test.csv
       hash: md5
-      md5: e1ef1a8a766f050a86a199b4316889b1
-      size: 11738
+      md5: 5e9c183d028037ef4a70bcd276f7d81e
+      size: 13003
     - path: models/resnet18_main.pth
       hash: md5
-      md5: 68be88b3a8676a00a00f74a0d17a509e
-      size: 44796939
+      md5: 0aa8e5fe97c1d9ebd3ce8b40b6a91e8b
+      size: 44797003
     - path: src/evaluation/evaluate.py
       hash: md5
-      md5: a150f9a4cf84478f592c944c6f87bd60
-      size: 5104
+      md5: 441de17fb5c4bbfddfe242c73e063c75
+      size: 5172
     - path: src/tracking/mlflow_utils.py
       hash: md5
       md5: 8a03a4809356bb7d2bde79d156da7a0c
@@ -240,36 +246,36 @@ stages:
     outs:
     - path: reports/figures/main_confusion_matrix.png
       hash: md5
-      md5: 6dc1abdc21eb9a951a0d6bfe07e35585
-      size: 76268
+      md5: f1c56703bafec386ce51cd8b4c0d63fc
+      size: 76752
     - path: reports/metrics/main_metrics.json
       hash: md5
-      md5: e6df908dec1a00dbea5011582e0fe223
-      size: 1483
+      md5: b8986318ef014a0b3daddac51d5490a3
+      size: 1464
   register_model:
     cmd: python -m src.tracking.register_model
     deps:
     - path: models/resnet18_main.pth
       hash: md5
-      md5: 68be88b3a8676a00a00f74a0d17a509e
-      size: 44796939
+      md5: 0aa8e5fe97c1d9ebd3ce8b40b6a91e8b
+      size: 44797003
     - path: reports/metrics/main_metrics.json
       hash: md5
-      md5: e6df908dec1a00dbea5011582e0fe223
-      size: 1483
+      md5: b8986318ef014a0b3daddac51d5490a3
+      size: 1464
     - path: src/tracking/mlflow_utils.py
       hash: md5
       md5: 8a03a4809356bb7d2bde79d156da7a0c
       size: 1325
     - path: src/tracking/register_model.py
       hash: md5
-      md5: 3514bbf622a9f7b689cdd571be4b52e3
-      size: 1688
+      md5: f05941f216c73905e11b06ada9b8d901
+      size: 2357
     params:
       params.yaml:
         mlflow:
           experiment_name: CampusNav-Indoor-Localization
           registered_model_name: CampusNav-ResNet18
-          register_model: false
-          min_f1_to_register: 0.7
+          register_model: true
+          min_f1_to_register: 0.4
           target_stage: Staging

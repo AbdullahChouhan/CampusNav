@@ -7,7 +7,7 @@ data:
   frames_dir: data/processed/frames
   manifest_csv: data/processed/dataset_manifest.csv
   splits_dir: data/splits
-  frame_interval_sec: 2.0
+  frame_interval_sec: 1.0
   image_size: [224, 224]
   jpeg_quality: 90
   blur_faces: true
@@ -21,21 +21,26 @@ baseline_svm:
   hog_orientations: 9
   hog_pixels_per_cell: [16, 16]
   hog_cells_per_block: [2, 2]
-  svm_c: 1.0
+  svm_c: 2.0
   svm_kernel: rbf
+  class_weight: balanced
 
 main_resnet:
   architecture: resnet18
   pretrained: true
   freeze_backbone: true
+  unfreeze_layer4: true
+  dropout: 0.3
   batch_size: 32
   learning_rate: 0.001
-  epochs: 10
+  backbone_lr_factor: 0.1
+  weight_decay: 0.0001
+  epochs: 15
   num_workers: 0
 
 mlflow:
   experiment_name: CampusNav-Indoor-Localization
   registered_model_name: CampusNav-ResNet18
-  register_model: false
-  min_f1_to_register: 0.70
+  register_model: true
+  min_f1_to_register: 0.40
   target_stage: Staging

@@ -56,7 +56,7 @@ def main() -> None:
                 SVC(
                     C=float(svm_cfg["svm_c"]),
                     kernel=svm_cfg["svm_kernel"],
-                    probability=True,
+                    class_weight=svm_cfg.get("class_weight"),
                     random_state=seed,
                 ),
             ),

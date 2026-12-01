@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import yaml
 import mlflow
+from mlflow.exceptions import MlflowException
 
 from src.tracking.mlflow_utils import configure_mlflow, assign_stage_or_alias
 
@@ -34,12 +35,32 @@ def main() -> None:
     model_name = mlflow_cfg["registered_model_name"]
     target_stage = mlflow_cfg.get("target_stage", "Staging")
 
+    try:
+        client.create_registered_model(model_name)
+    except MlflowException:
+        # Registered model already exists
+        pass
+
     with mlflow.start_run(run_name="register_main_model") as run:
+        mlflow.log_metrics(
+            {
+                "test_accuracy": float(metrics.get("accuracy", 0.0)),
+                "test_macro_f1": float(macro_f1),
+            }
+        )
         mlflow.log_artifact("models/resnet18_main.pth", artifact_path="model")
-        model_uri = f"runs:/{run.info.run_id}/model"
-        mv = mlflow.register_model(model_uri=model_uri, name=model_name)
+        source = f"{run.info.artifact_uri}/model/resnet18_main.pth"
+        mv = client.create_model_version(
+            name=model_name,
+            source=source,
+            run_id=run.info.run_id,
+            description=(
+                f"ResNet-18 F3 indoor localization checkpoint "
+                f"(test_acc={metrics.get('accuracy', 0.0):.4f}, macro_f1={macro_f1:.4f})"
+            ),
+        )
         assign_stage_or_alias(client, model_name, mv.version, stage=target_stage)
-        print(f"Registered {model_name} v{mv.version} -> {target_stage}")
+        print(f"Registered {model_name} v{mv.version} -> {target_stage}", flush=True)
 
 
 if __name__ == "__main__":

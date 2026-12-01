@@ -33,6 +33,18 @@ class FrameDataset(Dataset):
         return img, self.labels[idx]
 
 
+def build_resnet18(num_classes: int, pretrained: bool = True, dropout: float = 0.0) -> nn.Module:
+    """Build ResNet-18 with optional dropout before the final classification head."""
+    weights = ResNet18_Weights.DEFAULT if pretrained else None
+    model = models.resnet18(weights=weights)
+    in_features = model.fc.in_features
+    if dropout > 0.0:
+        model.fc = nn.Sequential(nn.Dropout(p=dropout), nn.Linear(in_features, num_classes))
+    else:
+        model.fc = nn.Linear(in_features, num_classes)
+    return model
+
+
 def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
@@ -59,7 +71,8 @@ def main() -> None:
         [
             transforms.Resize(img_size),
             transforms.RandomHorizontalFlip(p=0.3),
-            transforms.ColorJitter(brightness=0.2, contrast=0.2),
+            transforms.RandomRotation(degrees=5),
+            transforms.ColorJitter(brightness=0.25, contrast=0.25, saturation=0.15),
             transforms.ToTensor(),
             transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
         ]
@@ -89,21 +102,45 @@ def main() -> None:
     )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    weights = ResNet18_Weights.DEFAULT if res_cfg.get("pretrained", True) else None
-    model = models.resnet18(weights=weights)
+    dropout = float(res_cfg.get("dropout", 0.0))
+    model = build_resnet18(
+        num_classes=len(classes),
+        pretrained=bool(res_cfg.get("pretrained", True)),
+        dropout=dropout,
+    )
 
     if res_cfg.get("freeze_backbone", True):
         for param in model.parameters():
             param.requires_grad = False
+        for param in model.fc.parameters():
+            param.requires_grad = True
+        if res_cfg.get("unfreeze_layer4", False):
+            for param in model.layer4.parameters():
+                param.requires_grad = True
 
-    model.fc = nn.Linear(model.fc.in_features, len(classes))
     model = model.to(device)
 
-    criterion = nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(
-        filter(lambda p: p.requires_grad, model.parameters()),
-        lr=float(res_cfg["learning_rate"]),
+    # Compute inverse-frequency class weights to counter class imbalance
+    class_counts = np.array(
+        [(train_df["location_label"] == c).sum() for c in classes], dtype=np.float32
     )
+    class_weights = class_counts.sum() / (len(classes) * np.maximum(class_counts, 1.0))
+    criterion = nn.CrossEntropyLoss(weight=torch.tensor(class_weights, device=device))
+
+    base_lr = float(res_cfg["learning_rate"])
+    backbone_lr = base_lr * float(res_cfg.get("backbone_lr_factor", 0.1))
+    weight_decay = float(res_cfg.get("weight_decay", 1e-4))
+
+    param_groups = [{"params": model.fc.parameters(), "lr": base_lr}]
+    backbone_params = [
+        p for name, p in model.named_parameters() if p.requires_grad and not name.startswith("fc.")
+    ]
+    if backbone_params:
+        param_groups.append({"params": backbone_params, "lr": backbone_lr})
+
+    epochs = int(res_cfg["epochs"])
+    optimizer = torch.optim.AdamW(param_groups, weight_decay=weight_decay)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
     configure_mlflow(cfg["mlflow"]["experiment_name"])
     best_val_f1 = -1.0
@@ -115,7 +152,7 @@ def main() -> None:
         mlflow.log_param("seed", seed)
         mlflow.log_param("device", str(device))
 
-        for epoch in range(1, int(res_cfg["epochs"]) + 1):
+        for epoch in range(1, epochs + 1):
             model.train()
             running_loss = 0.0
             for x, y in train_loader:
@@ -126,6 +163,7 @@ def main() -> None:
                 loss.backward()
                 optimizer.step()
                 running_loss += loss.item() * x.size(0)
+            scheduler.step()
 
             train_loss = running_loss / len(train_ds)
 
@@ -145,8 +183,9 @@ def main() -> None:
                 step=epoch,
             )
             print(
-                f"Epoch {epoch}/{res_cfg['epochs']} - "
-                f"loss={train_loss:.4f} val_acc={val_acc:.4f} val_f1={val_f1:.4f}"
+                f"Epoch {epoch}/{epochs} - "
+                f"loss={train_loss:.4f} val_acc={val_acc:.4f} val_f1={val_f1:.4f}",
+                flush=True,
             )
 
             if val_f1 >= best_val_f1:
@@ -156,10 +195,12 @@ def main() -> None:
                         "model_state_dict": model.state_dict(),
                         "class_to_idx": class_to_idx,
                         "img_size": img_size,
+                        "dropout": dropout,
                     },
                     out_path,
                 )
 
+        mlflow.log_metric("best_val_macro_f1", best_val_f1)
         mlflow.log_artifact(str(out_path), artifact_path="model")
 
 

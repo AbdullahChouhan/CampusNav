@@ -1,13 +1,12 @@
 """Tests for model definitions."""
 
 import torch
-import torch.nn as nn
-from torchvision import models
+
+from src.models.train_resnet import build_resnet18
 
 
 def test_resnet18_head_shape():
-    model = models.resnet18(weights=None)
-    model.fc = nn.Linear(model.fc.in_features, 6)
+    model = build_resnet18(num_classes=6, pretrained=False, dropout=0.3)
     x = torch.randn(2, 3, 224, 224)
     out = model(x)
     assert out.shape == (2, 6)

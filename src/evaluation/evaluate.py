@@ -22,7 +22,7 @@ from torchvision import models, transforms
 import yaml
 import mlflow
 
-from src.models.train_resnet import FrameDataset
+from src.models.train_resnet import FrameDataset, build_resnet18
 from src.models.train_svm import extract_hog_features
 from src.tracking.mlflow_utils import configure_mlflow
 
@@ -81,8 +81,11 @@ def main() -> None:
         loader = DataLoader(ds, batch_size=32, shuffle=False)
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        model = models.resnet18(weights=None)
-        model.fc = nn.Linear(model.fc.in_features, len(classes))
+        model = build_resnet18(
+            num_classes=len(classes),
+            pretrained=False,
+            dropout=float(ckpt.get("dropout", 0.0)),
+        )
         model.load_state_dict(ckpt["model_state_dict"])
         model = model.to(device)
         model.eval()
