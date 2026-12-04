@@ -1,0 +1,12 @@
+video_file,start_time,end_time,location_label
+# Example row: video_file can be the filename (e.g. evening_sweep_01.mp4)
+# start_time and end_time are in seconds (e.g. 5.0 to 25.0)
+# location_label must be one of:
+#   - f_f3_west_corridor
+#   - f_f3_east_corridor
+#   - f_f3_south_junction
+#   - f_f3_north_junction
+#   - f_f3_south_stairwell
+#   - f_f3_north_stairwell
+# Note: Leave 3–5 seconds guard bands between transitions to avoid blurry/transition frames!
+

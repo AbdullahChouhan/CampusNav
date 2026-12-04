@@ -37,26 +37,33 @@ CampusNav/
 ## Quickstart
 
 ### 1. Environment Setup
+*Note: Python 3.11 – 3.12 is recommended (PyTorch & OpenCV do not yet support Python 3.14).*
+
 ```bash
 python -m venv .venv
-# Windows:
+
+# Windows PowerShell (if script execution is disabled, run: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned):
 .venv\Scripts\activate
-# Linux/macOS:
+
+# Linux / macOS:
 source .venv/bin/activate
 
 pip install -r requirements.txt
 ```
 
 ### 2. Configure Credentials
-Copy `.env.example` to `.env` and insert your DagsHub token:
+Copy `.env.example` to `.env` and fill in your DagsHub credentials:
 ```bash
+# Windows PowerShell:
+Copy-Item .env.example .env
+# Linux / macOS:
 cp .env.example .env
 ```
-Configure local DVC authentication (never committed to Git):
+
+Configure local DVC S3 authentication (saved to `.dvc/config.local`, never committed to Git):
 ```bash
-dvc remote modify --local origin auth basic
-dvc remote modify --local origin user <YOUR_DAGSHUB_USERNAME>
-dvc remote modify --local origin password <YOUR_DAGSHUB_TOKEN>
+dvc remote modify origin --local access_key_id <YOUR_DAGSHUB_TOKEN>
+dvc remote modify origin --local secret_access_key <YOUR_DAGSHUB_TOKEN>
 ```
 
 ### 3. Reproduce the Pipeline
