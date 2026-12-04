@@ -1,0 +1,6 @@
+outs:
+- md5: 111b807af14e05fde97582060ab3dc8f.dir
+  size: 49073229
+  nfiles: 23
+  hash: md5
+  path: afternoon
