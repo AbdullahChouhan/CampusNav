@@ -44,5 +44,5 @@ mlflow:
   experiment_name: CampusNav-Indoor-Localization
   registered_model_name: CampusNav-ResNet18
   register_model: true
-  min_f1_to_register: 0.40
+  min_f1_to_register: 0.50
   target_stage: Staging

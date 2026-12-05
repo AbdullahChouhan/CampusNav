@@ -10,28 +10,23 @@ locations:
   # Ground Floor (G)
   - f_g_cafe
   - f_g_lobby
-  - f_g_north_stairwell
-  - f_g_south_stairwell
 
   # 1st Floor (F1)
   - f_f1_west_corridor
   - f_f1_east_corridor
-  - f_f1_south_junction
   - f_f1_north_junction
-  - f_f1_south_stairwell
-  - f_f1_north_stairwell
+  - f_f1_south_junction
 
-  # 2nd Floor (F2 - distinct zones)
+  # 2nd Floor (F2 - distinct)
   - f_f2_east_corridor
-  - f_f2_south_stairwell
-  - f_f2_north_stairwell
 
-  # Shared 2nd & 3rd Floor (F23 - visually identical zones)
+  # Shared 2nd & 3rd Floor (F23 - visually identical)
   - f_f23_west_corridor
-  - f_f23_north_junction
-  - f_f23_south_junction
+  - f_f23_junction
 
-  # 3rd Floor (F3 - distinct zones)
+  # 3rd Floor (F3 - distinct)
   - f_f3_east_corridor
-  - f_f3_south_stairwell
-  - f_f3_north_stairwell
+
+  # Vertical Shafts (cross-floor stairwells)
+  - f_north_stairwell
+  - f_south_stairwell
