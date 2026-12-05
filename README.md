@@ -2,10 +2,14 @@
 
 An end-to-end MLOps indoor localization and multi-floor navigation system for **FAST Building F (Floors G, F1, F2, F3)**.
 
+**Team:** Abdullah Chouhan (`23L-0713`) · Muhammad Rahim (`23L-0518`) · Abeeha Zubair (`23L-0880`)
+
+- **Live Deployed Web UI & API (Azure Container Apps):** https://campusnav-app.gentlemoss-6fd13b55.eastasia.azurecontainerapps.io
 - **GitHub Repository:** https://github.com/AbdullahChouhan/CampusNav
 - **DagsHub / MLflow Tracking:** https://dagshub.com/AbdullahChouhan/CampusNav
 - **MLflow Model Registry:** https://dagshub.com/AbdullahChouhan/CampusNav/models
 - **Container Image (GHCR):** `ghcr.io/abdullahchouhan/campusnav:latest`
+- **Deliverable 2 Report:** [reports/CampusNav_Deliverable2_Report.pdf](reports/CampusNav_Deliverable2_Report.pdf)
 
 ---
 

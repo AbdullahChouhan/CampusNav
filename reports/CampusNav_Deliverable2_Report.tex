@@ -1,0 +1,181 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=0.55in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{parskip}
+\usepackage{xcolor}
+\sloppy
+
+\setlength{\parskip}{0.35em}
+\setlength{\floatsep}{6pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\intextsep}{6pt}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={CampusNav Phase 2: Production MLOps Pipeline, API, CI/CD, Monitoring and Cloud Deployment},
+    pdfauthor={Abdullah Chouhan (23L-0713), Muhammad Rahim (23L-0518), Abeeha Zubair (23L-0880)}
+}
+
+\title{\vspace{-2.2em}\textbf{CampusNav: Production Indoor Localization \& Navigation MLOps Pipeline}\\[0.2em]
+\normalsize MLOps Phase 2 — Inference API, Containerization, CI/CD, Monitoring \& Cloud Deployment}
+\author{\small Abdullah Chouhan (23L-0713) \quad$\cdot$\quad Muhammad Rahim (23L-0518) \quad$\cdot$\quad Abeeha Zubair (23L-0880)}
+\date{\vspace{-1.0em}\small December 2026}
+
+\begin{document}
+
+\maketitle
+\vspace{-1.8em}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{rl}
+\toprule
+\textbf{Deliverable Resource} & \textbf{Live URL / Identifier} \\
+\midrule
+\textbf{GitHub Repository} & \url{https://github.com/AbdullahChouhan/CampusNav} \\
+\textbf{DagsHub / MLflow Workspace} & \url{https://dagshub.com/AbdullahChouhan/CampusNav} \\
+\textbf{MLflow Model Registry} & \url{https://dagshub.com/AbdullahChouhan/CampusNav/models} \\
+\textbf{Passing CI/CD Run (GH Actions)} & \url{https://github.com/AbdullahChouhan/CampusNav/actions/runs/47555530059} \\
+\textbf{Published Container (GHCR)} & \texttt{ghcr.io/abdullahchouhan/campusnav:latest} \\
+\textbf{Live Azure Deployment (API + UI)} & \url{https://campusnav-app.gentlemoss-6fd13b55.eastasia.azurecontainerapps.io} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Project Summary \& End-to-End Architecture}
+\textbf{CampusNav} is a reproducible computer-vision and topological indoor navigation system for FAST Building F (Ground, 1st, 2nd, and 3rd floors). Across Phase 1 and Phase 2, we delivered a full MLOps lifecycle: multi-floor hallway video ingestion (51 videos, 1,571 face-blurred $224\times224$ frames) versioned via \textbf{DVC + DagsHub S3}, leak-free hybrid group/temporal splitting, iterative experiment tracking in \textbf{DagsHub MLflow} (comparing HOG+SVM against fine-tuned ResNet-18), lightweight \textbf{ONNX} model export, a \textbf{FastAPI + Web UI} inference and Dijkstra routing server, single-command \textbf{Docker Compose} observability (\textbf{Prometheus + Grafana}), \textbf{GitHub Actions CI/CD}, real-time \textbf{PSI/brightness drift detection} with a retraining hook, and cloud deployment on \textbf{Microsoft Azure Container Apps}.
+
+\begin{table}[ht!]
+\centering
+\footnotesize
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Experiment} & \textbf{Model \& Key Changes} & \textbf{Classes} & \textbf{Frames} & \textbf{Test Acc} & \textbf{Macro F1} \\
+\midrule
+v1 Baseline & HOG+SVM / Frozen ResNet-18 (2s interval, F3) & 6 & 360 & 24.1\% / 47.1\% & 0.186 / 0.385 \\
+v2 Tuned F3 & 1s interval, balanced split, ResNet \texttt{layer4} unfrozen & 6 & 723 & 49.0\% / 65.7\% & 0.316 / 0.450 \\
+v3 Multi-Floor & Expanded to all 4 F-Block floors (G, F1, F2, F3) & 19 & 1,571 & 27.0\% / 57.2\% & 0.139 / 0.428 \\
+\textbf{v4 Consolidated} & \textbf{Merged cross-floor stairwells \& F2/F3 junctions} & \textbf{12} & \textbf{1,571} & \textbf{34.1\% / 72.7\%} & \textbf{0.287 / 0.660} \\
+\bottomrule
+\end{tabular}
+\caption{Iterative MLflow experiment progression (HOG+SVM baseline vs. ResNet-18 main model; v4 weighted F1 = 0.712).}
+\end{table}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.92\textwidth]{reports/figures/architecture_diagram.png}
+\caption{CampusNav end-to-end MLOps architecture connecting DVC/S3, DagsHub MLflow, GitHub Actions CI/CD, GHCR, Azure Container Apps, Prometheus/Grafana, and the drift-triggered retraining workflow.}
+\end{figure}
+
+\section{Inference Server, ONNX Serving \& F-Block Navigation Engine}
+To keep production containers lightweight and fast on CPU without multi-gigabyte CUDA libraries, \texttt{src/models/export\_onnx.py} exports the registered ResNet-18 v3 checkpoint into a 42.6 MB ONNX graph (\texttt{models/resnet18\_main.onnx}) paired with \texttt{models/model\_meta.json} and registers the bundle to DagsHub MLflow as \texttt{CampusNav-ResNet18-ONNX v1} (\texttt{@staging}). At container startup, \texttt{src/api/model\_loader.py} loads the model asynchronously in a background thread so port 8000 is ready in $<1$s for cloud health probes, automatically pulling the \texttt{@staging} bundle from DagsHub MLflow when local weights are absent.
+
+\begin{table}[ht!]
+\centering
+\footnotesize
+\begin{tabular}{llp{9.2cm}}
+\toprule
+\textbf{Endpoint} & \textbf{Method} & \textbf{Functionality} \\
+\midrule
+\texttt{/} & \texttt{GET} & Embedded interactive Web UI (photo upload or cascading Floor $\rightarrow$ Room dropdowns, Top-3 bars, rendered floor plan routes, and live Monitoring/Drift dashboard). \\
+\texttt{/health} & \texttt{GET} & Service status (\texttt{ok}/\texttt{loading}), loaded model metadata, source, class count, and uptime. \\
+\texttt{/predict} & \texttt{POST} & Multipart image upload (+ optional \texttt{floor\_hint}), ONNX Runtime inference ($\sim$14--26 ms CPU), telemetry logging, Top-3 classes + resolved graph node. \\
+\texttt{/navigate} & \texttt{POST} & Hallway photo or manual start room + destination room $\rightarrow$ Dijkstra shortest path over F-Block topology + step-by-step directions + base64 floor plan PNG. \\
+\texttt{/locations} & \texttt{GET} & F-Block room directory (F201--F311, Labs 12--18, HOD/CS/Prof/Assistant offices, Cafe, Prayer Areas, student/staff washrooms). \\
+\texttt{/metrics} & \texttt{GET} & Prometheus scrape endpoint (requests, errors, latency histogram, confidence, PSI, brightness Z). \\
+\texttt{/monitoring/summary} & \texttt{GET} & Live JSON snapshot of latency, confidence, class distribution vs. training baseline, and drift alerts. \\
+\texttt{/monitoring/trigger-retrain} & \texttt{POST} & Retraining webhook dispatching \texttt{.github/workflows/retrain.yml} via GitHub Actions API. \\
+\bottomrule
+\end{tabular}
+\caption{Production FastAPI REST endpoints implemented in \texttt{src/api/app.py}.}
+\end{table}
+
+\subsection{Multi-Floor Topological Routing \& Programmatic Floor Plans}
+\texttt{configs/navigation\_graph.yaml} and \texttt{src/navigation/graph.py} model all 4 F-Block floors with exact corridor/junction loops, vertical North/South stairwell shafts, and the direct \texttt{f\_g\_lobby $\leftrightarrow$ f\_f1\_south\_junction} staircase (weighted so Dijkstra chooses it when starting in the lobby or routing from the cafe to F1 South Junction / HOD \& CS Offices). Shared visual classes (\texttt{f\_f23\_*}, \texttt{f\_*\_stairwell}) accept an optional floor selector to lock the exact floor. \texttt{src/navigation/floorplan.py} renders side-by-side active floor maps with green Start pins, red Destination pins, stairwell transfer callouts, and directional arrows (Figure 2).
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.86\textwidth]{reports/figures/sample_route_cafe_to_lab15.png}
+\caption{Programmatic F-Block floor plan route generated by \texttt{POST /navigate} from Ground Floor Cafe to Floor 3 Lab 15.}
+\end{figure}
+
+\section{Containerization, CI/CD Automation \& Cloud Deployment}
+\subsection{Docker \& Single-Command Docker Compose Stack}
+The serving image (\texttt{Dockerfile}) uses \texttt{python:3.12-slim} with minimal dependencies (\texttt{requirements-serve.txt}). Running \texttt{docker compose up --build} starts the full 3-container production stack: \texttt{campusnav-api} (\texttt{:8000}, with HTTP \texttt{HEALTHCHECK}), \texttt{campusnav-prometheus} (\texttt{:9090}, scraping \texttt{/metrics} every 10s), and \texttt{campusnav-grafana} (\texttt{:3000}, pre-provisioned with Prometheus datasource and \texttt{CampusNav --- API \& ML Drift Monitoring} dashboard).
+
+{\footnotesize
+\begin{verbatim}
+$ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+NAMES                  STATUS                    PORTS
+campusnav-grafana      Up 25 seconds             0.0.0.0:3000->3000/tcp
+campusnav-prometheus   Up 25 seconds             0.0.0.0:9090->9090/tcp
+campusnav-api          Up 26 seconds (healthy)   0.0.0.0:8000->8000/tcp
+
+$ GET /health (Azure Container App) -> 200 OK
+{"status":"ok","model_loaded":true,"model_source":"mlflow:CampusNav-ResNet18-ONNX","model_version":"v1"}
+
+$ POST /predict (Azure, f_g_cafe test frame) -> 200 OK
+{"predicted_class":"f_g_cafe","confidence":0.9202,"latency_ms":52.88,"resolved_floor":"G"}
+\end{verbatim}
+}
+
+\subsection{GitHub Actions CI/CD \& Cloud Deployment (Microsoft Azure)}
+\begin{itemize}
+    \item \textbf{\texttt{.github/workflows/ci.yml}:} On every push/PR to \texttt{main}, runs \texttt{ruff} linting and the 12-test \texttt{pytest -v} suite (data configs, face blurring, nested path resolution, ResNet head, PSI drift math, Dijkstra routing, floor plan PNG rendering, and FastAPI \texttt{TestClient} checks for all endpoints), then builds and pushes \texttt{ghcr.io/abdullahchouhan/campusnav:latest} via Docker Buildx. Verified passing on commit \texttt{237aca4} (Run \texttt{\#47555530059}: \texttt{lint-and-test: success}, \texttt{build-and-push-docker: success}).
+    \item \textbf{\texttt{.github/workflows/retrain.yml}:} Automated retraining hook triggered via \texttt{workflow\_dispatch} or \texttt{repository\_dispatch} (\texttt{drift-detected}); pulls DVC data from S3, executes \texttt{dvc repro}, exports/registers updated ONNX weights to MLflow \texttt{Staging}, and pushes artifacts back to S3.
+    \item \textbf{Azure Container Apps:} Deployed from public GHCR image \texttt{ghcr.io/abdullahchouhan/campusnav:latest} on Azure for Students (\texttt{East Asia}, CPU-only ONNX runtime, external HTTPS ingress on port \texttt{8000}) pulling \texttt{CampusNav-ResNet18-ONNX@staging} from DagsHub MLflow at startup.
+\end{itemize}
+
+\section{Model Performance, Monitoring \& Drift Detection}
+Consolidating visually identical cross-floor stairwells and shared F2/F3 junctions lifted ResNet-18 test accuracy from 57.2\% (19 classes) to \textbf{72.7\%} (Macro F1: \textbf{0.660}, Weighted F1: \textbf{0.712}, more than doubling the 34.1\% HOG+SVM baseline). During ONNX export, \texttt{configs/reference\_stats.json} captures the training class distribution and image brightness/contrast/sharpness statistics across all 952 training frames. On every live request, \texttt{src/monitoring/drift.py} writes structured JSONL logs (\texttt{logs/predictions.jsonl}), updates Prometheus/Grafana metrics (\texttt{campusnav\_requests\_total}, latency histograms, confidence, class counts, PSI, brightness Z), and checks thresholds (PSI $>0.25$, mean confidence $<0.55$, brightness $|Z|>2.5$).
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.56\textwidth]{reports/figures/main_confusion_matrix.png}
+\caption{Test-split confusion matrix for production ResNet-18 v4 across all 12 F-Block classes (373 test frames).}
+\end{figure}
+
+{\footnotesize
+\begin{verbatim}
+$ GET /monitoring/summary -> 200 OK (after 20 live Docker API requests)
+{"total_logged_predictions": 20, "mean_latency_ms": 26.0, "mean_confidence": 0.8848,
+ "prediction_psi": 2.357, "brightness_zscore": 0.47, "drift_detected": true,
+ "drift_reasons": ["Prediction PSI (2.357) exceeded threshold (0.25)"]}
+
+$ POST /monitoring/trigger-retrain?force=true -> 200 OK
+{"triggered": false, "mode": "dry_run", "repo": "AbdullahChouhan/CampusNav",
+ "reason": "Prediction PSI (2.357) exceeded threshold (0.25)"}
+\end{verbatim}
+}
+
+Supplying \texttt{GITHUB\_RETRAIN\_TOKEN} switches the hook from \texttt{dry\_run} to \texttt{live}, dispatching \texttt{retrain.yml} automatically whenever drift alerts fire.
+
+\subsection{Live Verification Screenshots (CI/CD, Monitoring \& Deployed Azure UI)}
+
+\begin{figure}[ht!]
+\centering
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{reports/figures/ci_cd_passing.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{reports/figures/grafana_monitoring.png}
+\end{minipage}
+\caption{Left: Passing GitHub Actions CI/CD workflow (\texttt{lint-and-test} + \texttt{build-and-push-docker} green, 1m 26s). Right: Live Grafana dashboard scraping Prometheus metrics (20 predictions, PSI drift alert = 2.36, 0 HTTP errors).}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.64\textwidth]{reports/figures/live_azure_ui.png}
+\caption{Live deployed CampusNav Web UI on Microsoft Azure Container Apps showing online ONNX model status, cascading floor/room selection, step-by-step directions, and rendered F-Block route map.}
+\end{figure}
+
+\end{document}
