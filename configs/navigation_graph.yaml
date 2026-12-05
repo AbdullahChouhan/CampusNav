@@ -1,0 +1,244 @@
+building: "F"
+
+# Schematic coordinates (x, y) in [0..100, 0..100] for programmatic floor plan rendering.
+# West is left (x=18), East is right (x=82), North is top (y=86), South is bottom (y=14).
+floors:
+  G:
+    name: "Ground Floor (G)"
+    nodes:
+      f_g_north_stairwell:
+        label: "North Stairwell"
+        model_class: "f_north_stairwell"
+        pos: [50, 86]
+        kind: "stairwell"
+      f_g_lobby:
+        label: "Main Lobby"
+        model_class: "f_g_lobby"
+        pos: [50, 50]
+        kind: "lobby"
+      f_g_cafe:
+        label: "Cafe & Teacher's Cafe"
+        model_class: "f_g_cafe"
+        pos: [22, 30]
+        kind: "cafe"
+      f_g_south_stairwell:
+        label: "South Stairwell"
+        model_class: "f_south_stairwell"
+        pos: [50, 14]
+        kind: "stairwell"
+    edges:
+      - [f_g_lobby, f_g_north_stairwell, 12]
+      - [f_g_lobby, f_g_south_stairwell, 12]
+      - [f_g_lobby, f_g_cafe, 10]
+      - [f_g_cafe, f_g_south_stairwell, 10]
+
+  F1:
+    name: "1st Floor (F1)"
+    nodes:
+      f_f1_north_stairwell:
+        label: "North Stairwell"
+        model_class: "f_north_stairwell"
+        pos: [50, 88]
+        kind: "stairwell"
+      f_f1_west_corridor:
+        label: "West Corridor"
+        model_class: "f_f1_west_corridor"
+        pos: [18, 50]
+        kind: "corridor"
+      f_f1_east_corridor:
+        label: "East Corridor"
+        model_class: "f_f1_east_corridor"
+        pos: [82, 50]
+        kind: "corridor"
+      f_f1_north_junction:
+        label: "North Junction"
+        model_class: "f_f1_north_junction"
+        pos: [50, 64]
+        kind: "junction"
+      f_f1_south_junction:
+        label: "South Junction"
+        model_class: "f_f1_south_junction"
+        pos: [50, 36]
+        kind: "junction"
+      f_f1_south_stairwell:
+        label: "South Stairwell"
+        model_class: "f_south_stairwell"
+        pos: [50, 12]
+        kind: "stairwell"
+    edges:
+      - [f_f1_north_stairwell, f_f1_west_corridor, 10]
+      - [f_f1_north_stairwell, f_f1_east_corridor, 10]
+      - [f_f1_south_stairwell, f_f1_west_corridor, 10]
+      - [f_f1_south_stairwell, f_f1_east_corridor, 10]
+      - [f_f1_west_corridor, f_f1_north_junction, 8]
+      - [f_f1_east_corridor, f_f1_north_junction, 8]
+      - [f_f1_west_corridor, f_f1_south_junction, 8]
+      - [f_f1_east_corridor, f_f1_south_junction, 8]
+
+  F2:
+    name: "2nd Floor (F2)"
+    nodes:
+      f_f2_north_stairwell:
+        label: "North Stairwell"
+        model_class: "f_north_stairwell"
+        pos: [50, 88]
+        kind: "stairwell"
+      f_f2_west_corridor:
+        label: "West Corridor (F201-F209)"
+        model_class: "f_f23_west_corridor"
+        pos: [18, 50]
+        kind: "corridor"
+      f_f2_east_corridor:
+        label: "East Corridor (F210-F211, Labs, Prayer)"
+        model_class: "f_f2_east_corridor"
+        pos: [82, 50]
+        kind: "corridor"
+      f_f2_north_junction:
+        label: "North Junction"
+        model_class: "f_f23_junction"
+        pos: [50, 64]
+        kind: "junction"
+      f_f2_south_junction:
+        label: "South Junction"
+        model_class: "f_f23_junction"
+        pos: [50, 36]
+        kind: "junction"
+      f_f2_south_stairwell:
+        label: "South Stairwell"
+        model_class: "f_south_stairwell"
+        pos: [50, 12]
+        kind: "stairwell"
+    edges:
+      - [f_f2_north_stairwell, f_f2_west_corridor, 10]
+      - [f_f2_north_stairwell, f_f2_east_corridor, 10]
+      - [f_f2_south_stairwell, f_f2_west_corridor, 10]
+      - [f_f2_south_stairwell, f_f2_east_corridor, 10]
+      - [f_f2_west_corridor, f_f2_north_junction, 8]
+      - [f_f2_east_corridor, f_f2_north_junction, 8]
+      - [f_f2_west_corridor, f_f2_south_junction, 8]
+      - [f_f2_east_corridor, f_f2_south_junction, 8]
+
+  F3:
+    name: "3rd Floor (F3)"
+    nodes:
+      f_f3_north_stairwell:
+        label: "North Stairwell"
+        model_class: "f_north_stairwell"
+        pos: [50, 88]
+        kind: "stairwell"
+      f_f3_west_corridor:
+        label: "West Corridor (F301-F309)"
+        model_class: "f_f23_west_corridor"
+        pos: [18, 50]
+        kind: "corridor"
+      f_f3_east_corridor:
+        label: "East Corridor (F310-F311, Labs 13-17)"
+        model_class: "f_f3_east_corridor"
+        pos: [82, 50]
+        kind: "corridor"
+      f_f3_north_junction:
+        label: "North Junction"
+        model_class: "f_f23_junction"
+        pos: [50, 64]
+        kind: "junction"
+      f_f3_south_junction:
+        label: "South Junction"
+        model_class: "f_f23_junction"
+        pos: [50, 36]
+        kind: "junction"
+      f_f3_south_stairwell:
+        label: "South Stairwell"
+        model_class: "f_south_stairwell"
+        pos: [50, 12]
+        kind: "stairwell"
+    edges:
+      - [f_f3_north_stairwell, f_f3_west_corridor, 10]
+      - [f_f3_north_stairwell, f_f3_east_corridor, 10]
+      - [f_f3_south_stairwell, f_f3_west_corridor, 10]
+      - [f_f3_south_stairwell, f_f3_east_corridor, 10]
+      - [f_f3_west_corridor, f_f3_north_junction, 8]
+      - [f_f3_east_corridor, f_f3_north_junction, 8]
+      - [f_f3_west_corridor, f_f3_south_junction, 8]
+      - [f_f3_east_corridor, f_f3_south_junction, 8]
+
+# Vertical inter-floor connections
+vertical_edges:
+  # North stairwell shaft
+  - [f_g_north_stairwell, f_f1_north_stairwell, 15, "North Stairwell"]
+  - [f_f1_north_stairwell, f_f2_north_stairwell, 15, "North Stairwell"]
+  - [f_f2_north_stairwell, f_f3_north_stairwell, 15, "North Stairwell"]
+  # South stairwell shaft
+  - [f_g_south_stairwell, f_f1_south_stairwell, 15, "South Stairwell"]
+  - [f_f1_south_stairwell, f_f2_south_stairwell, 15, "South Stairwell"]
+  - [f_f2_south_stairwell, f_f3_south_stairwell, 15, "South Stairwell"]
+  # Direct lobby staircase to F1 South Junction (weighted higher so preferred from lobby / cafe -> F1 south junction)
+  - [f_g_lobby, f_f1_south_junction, 20, "Lobby Stairs"]
+
+# Specific rooms and points of interest mapped to (floor, node_id)
+rooms:
+  G:
+    - { name: "Main Lobby / Lobby Exit", node: f_g_lobby }
+    - { name: "Cafe", node: f_g_cafe }
+    - { name: "Teacher's Cafe (attached to Cafe)", node: f_g_cafe }
+    - { name: "North Stairwell / North Exit", node: f_g_north_stairwell }
+    - { name: "South Stairwell / South Exit", node: f_g_south_stairwell }
+    - { name: "Female Washroom (Ground - North)", node: f_g_north_stairwell }
+    - { name: "Male Washroom (Ground - South)", node: f_g_south_stairwell }
+
+  F1:
+    - { name: "HOD Office", node: f_f1_south_junction }
+    - { name: "CS Office", node: f_f1_south_junction }
+    - { name: "South Junction", node: f_f1_south_junction }
+    - { name: "Professor Offices (West Corridor)", node: f_f1_west_corridor }
+    - { name: "Professor Offices (East Corridor)", node: f_f1_east_corridor }
+    - { name: "Professor Offices (North Junction)", node: f_f1_north_junction }
+    - { name: "Tea Room", node: f_f1_north_stairwell }
+    - { name: "Female Washroom (Staff Only - F1 North)", node: f_f1_north_stairwell }
+    - { name: "Male Washroom (Staff Only - F1 South)", node: f_f1_south_stairwell }
+
+  F2:
+    - { name: "F201", node: f_f2_west_corridor }
+    - { name: "F202", node: f_f2_west_corridor }
+    - { name: "F203", node: f_f2_west_corridor }
+    - { name: "F204", node: f_f2_west_corridor }
+    - { name: "F205", node: f_f2_west_corridor }
+    - { name: "F206", node: f_f2_west_corridor }
+    - { name: "F207", node: f_f2_west_corridor }
+    - { name: "F208", node: f_f2_west_corridor }
+    - { name: "F209", node: f_f2_west_corridor }
+    - { name: "F210", node: f_f2_east_corridor }
+    - { name: "F211", node: f_f2_east_corridor }
+    - { name: "FYP Lab", node: f_f2_east_corridor }
+    - { name: "Security Room", node: f_f2_east_corridor }
+    - { name: "Incubation Centre", node: f_f2_east_corridor }
+    - { name: "Male Prayer Area", node: f_f2_east_corridor }
+    - { name: "Female Prayer Area", node: f_f2_east_corridor }
+    - { name: "Lab 12", node: f_f2_north_stairwell }
+    - { name: "Assistant's Office", node: f_f2_north_stairwell }
+    - { name: "North Junction (F2)", node: f_f2_north_junction }
+    - { name: "South Junction (F2)", node: f_f2_south_junction }
+    - { name: "Female Washroom (F2 North)", node: f_f2_north_stairwell }
+    - { name: "Male Washroom (F2 South)", node: f_f2_south_stairwell }
+
+  F3:
+    - { name: "F301", node: f_f3_west_corridor }
+    - { name: "F302", node: f_f3_west_corridor }
+    - { name: "F303", node: f_f3_west_corridor }
+    - { name: "F304", node: f_f3_west_corridor }
+    - { name: "F305", node: f_f3_west_corridor }
+    - { name: "F306", node: f_f3_west_corridor }
+    - { name: "F307", node: f_f3_west_corridor }
+    - { name: "F308", node: f_f3_west_corridor }
+    - { name: "F309", node: f_f3_west_corridor }
+    - { name: "F310", node: f_f3_east_corridor }
+    - { name: "F311", node: f_f3_east_corridor }
+    - { name: "Lab 13", node: f_f3_east_corridor }
+    - { name: "Lab 14", node: f_f3_east_corridor }
+    - { name: "Lab 15", node: f_f3_east_corridor }
+    - { name: "Lab 16", node: f_f3_east_corridor }
+    - { name: "Lab 17", node: f_f3_east_corridor }
+    - { name: "Lab 18", node: f_f3_north_stairwell }
+    - { name: "North Junction (F3)", node: f_f3_north_junction }
+    - { name: "South Junction (F3)", node: f_f3_south_junction }
+    - { name: "Female Washroom (F3 North)", node: f_f3_north_stairwell }
+    - { name: "Male Washroom (F3 South)", node: f_f3_south_stairwell }

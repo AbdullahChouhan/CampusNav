@@ -27,8 +27,12 @@ def test_face_blurring_pipeline():
     assert not np.array_equal(blurred, sample_img)
 
 
-def test_raw_videos_directory_structure():
-    evening_dir = Path("data/raw_videos/f_block/3rd_floor/evening")
-    assert evening_dir.exists() and evening_dir.is_dir()
-    resolved = resolve_video_path(Path("data/raw_videos"), "f_block/3rd_floor/evening/.gitkeep")
-    assert resolved == evening_dir / ".gitkeep"
+def test_nested_video_path_resolution(tmp_path):
+    nested = tmp_path / "f_block" / "3rd_floor" / "evening"
+    nested.mkdir(parents=True)
+    dummy_vid = nested / "loop1.mp4"
+    dummy_vid.write_bytes(b"fake")
+
+    assert resolve_video_path(tmp_path, "f_block/3rd_floor/evening/loop1.mp4") == dummy_vid
+    assert resolve_video_path(tmp_path, "loop1.mp4") == dummy_vid
+    assert Path("data/raw_videos/f_block/3rd_floor/evening.dvc").exists()

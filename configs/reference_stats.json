@@ -1,0 +1,30 @@
+{
+  "reference_samples": 952,
+  "class_distribution": {
+    "f_f1_east_corridor": 0.03361344537815126,
+    "f_f1_north_junction": 0.046218487394957986,
+    "f_f1_south_junction": 0.05357142857142857,
+    "f_f1_west_corridor": 0.02415966386554622,
+    "f_f23_junction": 0.14285714285714285,
+    "f_f23_west_corridor": 0.08928571428571429,
+    "f_f2_east_corridor": 0.038865546218487396,
+    "f_f3_east_corridor": 0.10504201680672269,
+    "f_g_cafe": 0.12184873949579832,
+    "f_g_lobby": 0.07142857142857142,
+    "f_north_stairwell": 0.13130252100840337,
+    "f_south_stairwell": 0.14180672268907563
+  },
+  "image_stats": {
+    "brightness_mean": 0.47061786235568404,
+    "brightness_std": 0.08787656479021558,
+    "contrast_mean": 0.20965110027708678,
+    "contrast_std": 0.04208206523455798,
+    "sharpness_mean": 0.0056904399323287206,
+    "sharpness_std": 0.0033920727284612352
+  },
+  "thresholds": {
+    "psi_drift_alert": 0.25,
+    "min_mean_confidence": 0.55,
+    "brightness_zscore_alert": 2.5
+  }
+}

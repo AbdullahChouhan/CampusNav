@@ -1,0 +1,45 @@
+services:
+  campusnav-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: campusnav-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI:-https://dagshub.com/AbdullahChouhan/CampusNav.mlflow}
+      - MLFLOW_ONNX_MODEL_NAME=CampusNav-ResNet18-ONNX
+      - GITHUB_REPO=AbdullahChouhan/CampusNav
+      - GITHUB_RETRAIN_TOKEN=${GITHUB_RETRAIN_TOKEN:-}
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: campusnav-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - campusnav-api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: campusnav-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=campusnav
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped

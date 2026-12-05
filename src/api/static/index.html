@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusNav — F-Block Indoor Navigation &amp; MLOps Monitor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: var(--text); }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    header p { margin: 0.2rem 0 0; color: #cbd5e1; font-size: 0.9rem; }
+    .badge {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(22, 163, 74, 0.2);
+      border: 1px solid #4ade80;
+      color: #bbf7d0;
+    }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      background: #fff;
+      padding: 0.75rem 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 0.55rem 1.2rem;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 1.25rem; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .card h2 { margin: 0 0 0.9rem; font-size: 1.08rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin: 0.7rem 0 0.3rem; }
+    select, input[type="file"] {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .mode-switch { display: flex; gap: 0.4rem; margin-bottom: 0.7rem; }
+    .mode-switch button {
+      flex: 1;
+      padding: 0.45rem;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .mode-switch button.active { background: #dbeafe; border-color: var(--primary); color: var(--primary-dark); }
+    .btn-primary {
+      width: 100%;
+      margin-top: 1.1rem;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .hidden { display: none; }
+    .alert {
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 0.9rem;
+    }
+    .alert-warn { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; }
+    .alert-ok { background: #dcfce7; border: 1px solid #22c55e; color: #166534; }
+    .alert-err { background: #fee2e2; border: 1px solid #ef4444; color: #991b1b; }
+    .bar-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.4rem 0; font-size: 0.85rem; }
+    .bar-label { width: 175px; font-family: monospace; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); }
+    .bar-val { width: 52px; text-align: right; font-weight: 600; }
+    .steps { padding-left: 1.2rem; margin: 0.6rem 0 1rem; }
+    .steps li { margin: 0.4rem 0; line-height: 1.45; }
+    .map-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 0.5rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    .kpi .k-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .kpi .k-val { font-size: 1.5rem; font-weight: 800; margin-top: 0.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.5rem 0.65rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: #334155; }
+    .preview-img { max-height: 140px; border-radius: 8px; margin-top: 0.5rem; border: 1px solid var(--border); display: none; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CampusNav — F-Block Indoor Navigation</h1>
+      <p>ResNet-18 (ONNX) Visual Localization &bull; Multi-Floor Dijkstra Routing &bull; Live Drift Monitoring</p>
+    </div>
+    <div style="display:flex; gap:0.6rem; align-items:center;">
+      <span id="healthBadge" class="badge">Checking model...</span>
+      <a href="/docs" style="color:#bfdbfe; font-size:0.85rem;">Swagger /docs</a>
+      <a href="/metrics" style="color:#bfdbfe; font-size:0.85rem;">/metrics</a>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('nav', this)">Indoor Navigator</button>
+    <button class="tab-btn" onclick="switchTab('mon', this)">Monitoring &amp; Drift</button>
+  </div>
+
+  <main>
+    <!-- TAB 1: NAVIGATION -->
+    <section id="tab-nav">
+      <div class="grid">
+        <div class="card">
+          <h2>1. Starting Location</h2>
+          <div class="mode-switch">
+            <button id="btnPhotoMode" class="active" onclick="setStartMode('photo')">Upload Photo</button>
+            <button id="btnManualMode" onclick="setStartMode('manual')">Pick from Dropdown</button>
+          </div>
+
+          <div id="photoInputs">
+            <label for="photoFile">Hallway / Landmark Photo</label>
+            <input type="file" id="photoFile" accept="image/*" onchange="previewPhoto(this)" />
+            <img id="photoPreview" class="preview-img" alt="Preview" />
+
+            <label for="photoFloorHint">Current Floor (Optional — disambiguates stairwells &amp; F2/F3)</label>
+            <select id="photoFloorHint">
+              <option value="">Auto-detect from photo</option>
+            </select>
+          </div>
+
+          <div id="manualInputs" class="hidden">
+            <label for="startFloor">Start Floor</label>
+            <select id="startFloor" onchange="populateRooms('startFloor', 'startRoom')"></select>
+
+            <label for="startRoom">Start Location / Room</label>
+            <select id="startRoom"></select>
+          </div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin: 1.1rem 0;" />
+
+          <h2>2. Destination</h2>
+          <label for="endFloor">Destination Floor</label>
+          <select id="endFloor" onchange="populateRooms('endFloor', 'endRoom')"></select>
+
+          <label for="endRoom">Destination Room / Landmark</label>
+          <select id="endRoom"></select>
+
+          <button id="goBtn" class="btn-primary" onclick="runNavigate()">Find Route</button>
+          <div class="hint">Tip: You can also test raw image classification via <code>POST /predict</code>.</div>
+        </div>
+
+        <div class="card">
+          <h2>Route &amp; Localization Output</h2>
+          <div id="navError" class="alert alert-err hidden"></div>
+          <div id="navPlaceholder" style="color:var(--muted); padding: 2rem 0; text-align:center;">
+            Upload a photo (or choose a starting room) and select your destination to generate step-by-step directions and floor plans.
+          </div>
+
+          <div id="navResults" class="hidden">
+            <div id="predSection" class="hidden">
+              <div id="floorWarn" class="alert alert-warn hidden"></div>
+              <h3 style="margin:0 0 0.4rem; font-size:0.95rem;">Visual Localization (Top-3 Predictions)</h3>
+              <div id="predBars"></div>
+              <div id="predLatency" class="hint" style="margin-bottom:0.9rem;"></div>
+            </div>
+
+            <h3 style="margin:0.4rem 0 0.3rem; font-size:0.95rem;">Step-by-Step Directions</h3>
+            <ol id="routeSteps" class="steps"></ol>
+
+            <h3 style="margin:0.8rem 0 0.3rem; font-size:0.95rem;">F-Block Floor Plan Route</h3>
+            <img id="routeMap" class="map-img" alt="Floor plan route map" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MONITORING -->
+    <section id="tab-mon" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k-label">Logged Predictions</div><div class="k-val" id="mCount">0</div></div>
+        <div class="kpi"><div class="k-label">Mean Latency</div><div class="k-val" id="mLat">0 ms</div></div>
+        <div class="kpi"><div class="k-label">Mean Confidence</div><div class="k-val" id="mConf">0%</div></div>
+        <div class="kpi"><div class="k-label">Prediction Drift (PSI)</div><div class="k-val" id="mPsi">0.000</div></div>
+        <div class="kpi"><div class="k-label">Brightness Shift (Z)</div><div class="k-val" id="mBright">0.00</div></div>
+      </div>
+
+      <div id="driftBanner" class="alert alert-ok">Model &amp; Data Health: Normal (No drift alerts)</div>
+
+      <div style="display:flex; gap:0.75rem; margin-bottom:1.25rem; flex-wrap:wrap;">
+        <button class="tab-btn active" onclick="loadMonitoring()">Refresh Monitoring Stats</button>
+        <button class="tab-btn" style="border-color:var(--amber); color:#92400e; background:#fef3c7;" onclick="triggerRetrain()">Trigger Retraining Hook (GitHub Actions)</button>
+      </div>
+      <div id="retrainResp" class="alert alert-ok hidden"></div>
+
+      <div class="card" style="margin-bottom:1.25rem;">
+        <h2>Recent Predictions Log</h2>
+        <table>
+          <thead>
+            <tr><th>Timestamp (UTC)</th><th>Endpoint</th><th>Predicted Class</th><th>Confidence</th><th>Latency (ms)</th><th>Brightness</th></tr>
+          </thead>
+          <tbody id="recentBody">
+            <tr><td colspan="6" style="color:var(--muted);">No predictions logged yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let directory = { floors: [], rooms: {} };
+    let startMode = "photo";
+
+    function switchTab(id, btn) {
+      document.getElementById("tab-nav").classList.toggle("hidden", id !== "nav");
+      document.getElementById("tab-mon").classList.toggle("hidden", id !== "mon");
+      document.querySelectorAll(".tabs .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (id === "mon") loadMonitoring();
+    }
+
+    function setStartMode(mode) {
+      startMode = mode;
+      document.getElementById("photoInputs").classList.toggle("hidden", mode !== "photo");
+      document.getElementById("manualInputs").classList.toggle("hidden", mode !== "manual");
+      document.getElementById("btnPhotoMode").classList.toggle("active", mode === "photo");
+      document.getElementById("btnManualMode").classList.toggle("active", mode === "manual");
+    }
+
+    function previewPhoto(input) {
+      const img = document.getElementById("photoPreview");
+      if (input.files && input.files[0]) {
+        img.src = URL.createObjectURL(input.files[0]);
+        img.style.display = "block";
+      } else {
+        img.style.display = "none";
+      }
+    }
+
+    function populateRooms(floorSelectId, roomSelectId) {
+      const fl = document.getElementById(floorSelectId).value;
+      const roomSel = document.getElementById(roomSelectId);
+      roomSel.innerHTML = "";
+      (directory.rooms[fl] || []).forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        roomSel.appendChild(opt);
+      });
+    }
+
+    async function init() {
+      try {
+        const h = await (await fetch("/health")).json();
+        const badge = document.getElementById("healthBadge");
+        badge.textContent = h.model_loaded
+          ? `Online • ${h.model_name} (${h.num_classes} classes)`
+          : "Degraded • Model Not Loaded";
+      } catch (e) {
+        document.getElementById("healthBadge").textContent = "API Offline";
+      }
+
+      directory = await (await fetch("/locations")).json();
+      ["startFloor", "endFloor"].forEach((id, idx) => {
+        const sel = document.getElementById(id);
+        directory.floors.forEach(f => {
+          const opt = document.createElement("option");
+          opt.value = f.code;
+          opt.textContent = f.name;
+          sel.appendChild(opt);
+        });
+        if (idx === 1 && directory.floors.length > 3) sel.value = "F3";
+      });
+      const hintSel = document.getElementById("photoFloorHint");
+      directory.floors.forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f.code;
+        opt.textContent = f.name;
+        hintSel.appendChild(opt);
+      });
+      populateRooms("startFloor", "startRoom");
+      populateRooms("endFloor", "endRoom");
+    }
+
+    async function runNavigate() {
+      const errBox = document.getElementById("navError");
+      errBox.classList.add("hidden");
+      const btn = document.getElementById("goBtn");
+      btn.disabled = true;
+      btn.textContent = "Computing Route...";
+
+      try {
+        const form = new FormData();
+        form.append("end_floor", document.getElementById("endFloor").value);
+        form.append("end_room", document.getElementById("endRoom").value);
+
+        if (startMode === "photo") {
+          const fileInput = document.getElementById("photoFile");
+          if (!fileInput.files || !fileInput.files[0]) {
+            throw new Error("Please choose a photo or switch to 'Pick from Dropdown'.");
+          }
+          form.append("file", fileInput.files[0]);
+          const hint = document.getElementById("photoFloorHint").value;
+          if (hint) form.append("start_floor", hint);
+        } else {
+          form.append("start_floor", document.getElementById("startFloor").value);
+          form.append("start_room", document.getElementById("startRoom").value);
+        }
+
+        const resp = await fetch("/navigate", { method: "POST", body: form });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Navigation request failed.");
+
+        document.getElementById("navPlaceholder").classList.add("hidden");
+        document.getElementById("navResults").classList.remove("hidden");
+
+        const predSec = document.getElementById("predSection");
+        if (data.prediction) {
+          predSec.classList.remove("hidden");
+          const warn = document.getElementById("floorWarn");
+          if (data.prediction.needs_floor_confirmation) {
+            warn.textContent = `Predicted shared zone (${data.prediction.predicted_class}) exists on floors: ${data.prediction.candidate_floors.join(", ")}. Select your Current Floor on the left to lock the exact floor.`;
+            warn.classList.remove("hidden");
+          } else {
+            warn.classList.add("hidden");
+          }
+          const bars = document.getElementById("predBars");
+          bars.innerHTML = data.prediction.top_k.map(p => `
+            <div class="bar-row">
+              <span class="bar-label">${p.location}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${(p.confidence * 100).toFixed(1)}%"></div></div>
+              <span class="bar-val">${(p.confidence * 100).toFixed(1)}%</span>
+            </div>
+          `).join("");
+          document.getElementById("predLatency").textContent = `ONNX Inference Latency: ${data.prediction.latency_ms} ms`;
+        } else {
+          predSec.classList.add("hidden");
+        }
+
+        document.getElementById("routeSteps").innerHTML = data.route.instructions
+          .map(s => `<li>${s}</li>`).join("");
+        document.getElementById("routeMap").src = data.floorplan_image;
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Find Route";
+      }
+    }
+
+    async function loadMonitoring() {
+      const s = await (await fetch("/monitoring/summary")).json();
+      document.getElementById("mCount").textContent = s.total_logged_predictions;
+      document.getElementById("mLat").textContent = `${s.mean_latency_ms} ms`;
+      document.getElementById("mConf").textContent = `${(s.mean_confidence * 100).toFixed(1)}%`;
+      document.getElementById("mPsi").textContent = s.prediction_psi.toFixed(3);
+      document.getElementById("mBright").textContent = s.brightness_zscore.toFixed(2);
+
+      const banner = document.getElementById("driftBanner");
+      if (s.drift_detected) {
+        banner.className = "alert alert-warn";
+        banner.textContent = "Drift Alert: " + s.drift_reasons.join(" | ");
+      } else {
+        banner.className = "alert alert-ok";
+        banner.textContent = "Model & Data Health: Normal (No drift alerts)";
+      }
+
+      const tbody = document.getElementById("recentBody");
+      if (!s.recent_predictions.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No predictions logged yet.</td></tr>';
+      } else {
+        tbody.innerHTML = s.recent_predictions.map(r => `
+          <tr>
+            <td>${r.timestamp.replace("T", " ").slice(0, 19)}</td>
+            <td><code>${r.endpoint}</code></td>
+            <td><code>${r.predicted_class}</code></td>
+            <td>${(r.confidence * 100).toFixed(1)}%</td>
+            <td>${r.latency_ms}</td>
+            <td>${r.brightness}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    async function triggerRetrain() {
+      const resp = await (await fetch("/monitoring/trigger-retrain?force=true", { method: "POST" })).json();
+      const box = document.getElementById("retrainResp");
+      box.className = resp.triggered ? "alert alert-ok" : "alert alert-warn";
+      box.textContent = `[${resp.mode}] ${resp.message}`;
+      box.classList.remove("hidden");
+    }
+
+    init();
+  </script>
+</body>
+</html>

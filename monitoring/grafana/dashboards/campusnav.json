@@ -1,0 +1,70 @@
+{
+  "title": "CampusNav — API & ML Drift Monitoring",
+  "uid": "campusnav-mlops",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total Predictions",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(campusnav_predicted_class_total)", "legendFormat": "Predictions" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Prediction Drift (PSI)",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "campusnav_prediction_drift_psi", "legendFormat": "PSI" }],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 0.15 },
+              { "color": "red", "value": 0.25 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Brightness Shift (Z-Score)",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "campusnav_brightness_drift_zscore", "legendFormat": "Z" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "HTTP 4xx/5xx Errors",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "sum(campusnav_requests_total{status!=\"200\"}) or vector(0)", "legendFormat": "Errors" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Request Rate by Endpoint (req/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "targets": [{ "expr": "rate(campusnav_requests_total[1m])", "legendFormat": "{{endpoint}} ({{status}})" }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "P95 Latency (seconds)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum(rate(campusnav_request_latency_seconds_bucket[5m])) by (le, endpoint))", "legendFormat": "p95 {{endpoint}}" }]
+    },
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "Predictions by Indoor Location Class",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 13 },
+      "targets": [{ "expr": "campusnav_predicted_class_total", "legendFormat": "{{location_class}}" }]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Lightweight production serving dependencies (no 2 GB CUDA PyTorch needed)
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+onnxruntime>=1.19.0
+numpy>=1.26.4
+Pillow>=10.3.0
+pyyaml>=6.0.1
+matplotlib>=3.9.0
+prometheus-client>=0.20.0
+mlflow-skinny>=2.14.0
+python-dotenv>=1.0.1

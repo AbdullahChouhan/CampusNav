@@ -16,9 +16,8 @@ from sklearn.metrics import (
     recall_score,
 )
 import torch
-import torch.nn as nn
 from torch.utils.data import DataLoader
-from torchvision import models, transforms
+from torchvision import transforms
 import yaml
 import mlflow
 

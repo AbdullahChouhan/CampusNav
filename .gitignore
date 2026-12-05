@@ -42,5 +42,9 @@ data/raw_videos/**/*.avi
 data/raw_videos/**/*.mkv
 data/processed/frames/
 models/*.pth
+models/*.onnx
+models/*.onnx.data
 models/*.pkl
 models/*.joblib
+logs/
+*.zip
