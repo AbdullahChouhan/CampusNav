@@ -14,7 +14,9 @@ data:
   train_ratio: 0.60
   val_ratio: 0.20
   test_ratio: 0.20
-  min_recordings_per_class: 3
+  min_frames_per_class: 10
+  min_recordings_per_class: 1
+  temporal_guard_sec: 2.0
 
 baseline_svm:
   hog_resize: [128, 128]

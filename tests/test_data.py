@@ -13,10 +13,11 @@ def test_locations_config():
         cfg = yaml.safe_load(f)
 
     assert cfg["building"] == "F"
-    assert cfg["floor"] == "F3"
-    assert len(cfg["locations"]) == 6
+    assert set(cfg["floors"]) >= {"G", "F1", "F2", "F3"}
+    assert len(cfg["locations"]) >= 6
+    valid_prefixes = tuple(f"f_{fl.lower()}_" for fl in cfg["floors"])
     for loc in cfg["locations"]:
-        assert loc.startswith("f_f3_")
+        assert loc.startswith(valid_prefixes)
 
 
 def test_face_blurring_pipeline():

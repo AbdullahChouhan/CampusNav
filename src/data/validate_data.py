@@ -1,4 +1,4 @@
-"""Validate extracted frames, labels, duplicates, and recording counts."""
+"""Validate extracted frames, labels, duplicates, and class/recording coverage."""
 
 import hashlib
 import json
@@ -26,6 +26,7 @@ def main() -> None:
     df = pd.read_csv(manifest_path)
 
     errors = []
+    warnings = []
     if df[["image_path", "location_label", "recording_id"]].isnull().any().any():
         errors.append("Manifest contains null values.")
 
@@ -53,19 +54,34 @@ def main() -> None:
         else:
             hashes[digest] = img_path_str
 
-    min_rec = int(params.get("min_recordings_per_class", 3))
+    min_frames = int(params.get("min_frames_per_class", 10))
+    min_rec = int(params.get("min_recordings_per_class", 1))
+    class_counts = df["location_label"].value_counts().to_dict()
     rec_per_class = df.groupby("location_label")["recording_id"].nunique().to_dict()
-    for loc in valid_locations:
-        if rec_per_class.get(loc, 0) < min_rec:
-            errors.append(
-                f"Class '{loc}' has {rec_per_class.get(loc, 0)} recordings (min required: {min_rec})."
+    low_recording_classes = []
+
+    for loc in sorted(valid_locations):
+        n_frames = class_counts.get(loc, 0)
+        n_recs = rec_per_class.get(loc, 0)
+        if n_recs < min_rec:
+            errors.append(f"Class '{loc}' has {n_recs} recordings (min required: {min_rec}).")
+        if n_frames < min_frames:
+            errors.append(f"Class '{loc}' has {n_frames} frames (min required: {min_frames}).")
+        elif n_recs < 3:
+            low_recording_classes.append(loc)
+            warnings.append(
+                f"Class '{loc}' has {n_recs} recording(s) ({n_frames} frames); "
+                "will use guard-banded temporal-block fallback in split_data."
             )
 
     report = {
         "total_images": int(len(df)),
+        "total_classes": int(len(valid_locations)),
         "duplicate_images": duplicate_count,
-        "class_counts": df["location_label"].value_counts().to_dict(),
+        "class_counts": class_counts,
         "recordings_per_class": rec_per_class,
+        "low_recording_classes": low_recording_classes,
+        "warnings": warnings,
         "errors": errors,
         "passed": len(errors) == 0,
     }
@@ -78,7 +94,10 @@ def main() -> None:
     if not report["passed"]:
         raise ValueError(f"Data validation failed: {errors}")
 
-    print(f"Validation passed ({len(df)} images). Report saved to {report_path}")
+    print(
+        f"Validation passed ({len(df)} images, {len(valid_locations)} classes, "
+        f"{len(low_recording_classes)} temporal-fallback classes). Report saved to {report_path}"
+    )
 
 
 if __name__ == "__main__":

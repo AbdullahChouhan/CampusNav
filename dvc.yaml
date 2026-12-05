@@ -21,6 +21,7 @@ stages:
       - data/processed/dataset_manifest.csv
       - configs/locations.yaml
     params:
+      - data.min_frames_per_class
       - data.min_recordings_per_class
     outs:
       - reports/metrics/validation_report.json
@@ -36,6 +37,7 @@ stages:
       - data.train_ratio
       - data.val_ratio
       - data.test_ratio
+      - data.temporal_guard_sec
     outs:
       - data/splits/train.csv
       - data/splits/val.csv

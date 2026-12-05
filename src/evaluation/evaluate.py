@@ -29,12 +29,13 @@ from src.tracking.mlflow_utils import configure_mlflow
 
 def save_confusion_matrix(y_true, y_pred, labels, out_path: Path, title: str) -> None:
     cm = confusion_matrix(y_true, y_pred, labels=labels)
-    fig, ax = plt.subplots(figsize=(8, 6))
+    side = max(8, int(len(labels) * 0.65))
+    fig, ax = plt.subplots(figsize=(side + 2, side))
     sns.heatmap(cm, annot=True, fmt="d", cmap="Blues", xticklabels=labels, yticklabels=labels, ax=ax)
     ax.set_xlabel("Predicted")
     ax.set_ylabel("True")
     ax.set_title(title)
-    plt.xticks(rotation=30, ha="right")
+    plt.xticks(rotation=45, ha="right")
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150)

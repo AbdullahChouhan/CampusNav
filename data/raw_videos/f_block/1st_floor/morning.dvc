@@ -1,0 +1,6 @@
+outs:
+- md5: c56d1f4c9f75457332540f3e8aaa9bfd.dir
+  size: 918639491
+  nfiles: 20
+  hash: md5
+  path: morning

@@ -55,7 +55,7 @@ def main() -> None:
             source=source,
             run_id=run.info.run_id,
             description=(
-                f"ResNet-18 F3 indoor localization checkpoint "
+                f"ResNet-18 F-Block indoor localization checkpoint "
                 f"(test_acc={metrics.get('accuracy', 0.0):.4f}, macro_f1={macro_f1:.4f})"
             ),
         )
