@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import os
 from pathlib import Path
+import threading
 import time
 from typing import Any
 
@@ -67,29 +68,39 @@ def create_app(classifier: Any | None = None) -> FastAPI:
     state: dict[str, Any] = {
         "classifier": classifier,
         "load_error": None,
+        "loading": False,
     }
+    load_lock = threading.Lock()
 
     def get_classifier() -> OnnxLocationClassifier:
-        if state["classifier"] is None:
-            try:
-                state["classifier"] = OnnxLocationClassifier(
-                    onnx_path=os.getenv("ONNX_MODEL_PATH", "models/resnet18_main.onnx"),
-                    meta_path=os.getenv("MODEL_META_PATH", "models/model_meta.json"),
-                )
-                state["load_error"] = None
-            except Exception as exc:
-                state["load_error"] = str(exc)
-                raise HTTPException(status_code=503, detail=f"Model unavailable: {exc}")
+        if state["classifier"] is not None:
+            return state["classifier"]
+        with load_lock:
+            if state["classifier"] is None:
+                state["loading"] = True
+                try:
+                    state["classifier"] = OnnxLocationClassifier(
+                        onnx_path=os.getenv("ONNX_MODEL_PATH", "models/resnet18_main.onnx"),
+                        meta_path=os.getenv("MODEL_META_PATH", "models/model_meta.json"),
+                    )
+                    state["load_error"] = None
+                except Exception as exc:
+                    state["load_error"] = str(exc)
+                    raise HTTPException(status_code=503, detail=f"Model unavailable: {exc}")
+                finally:
+                    state["loading"] = False
         return state["classifier"]
 
     @app.on_event("startup")
     def _warmup() -> None:
         if state["classifier"] is None:
-            try:
-                get_classifier()
-            except Exception:
-                # Keep server alive so /health reports degraded status clearly
-                pass
+            def _bg_load() -> None:
+                try:
+                    get_classifier()
+                except Exception:
+                    pass
+
+            threading.Thread(target=_bg_load, daemon=True).start()
 
     @app.get("/", response_class=HTMLResponse)
     def serve_ui() -> HTMLResponse:
@@ -100,7 +111,7 @@ def create_app(classifier: Any | None = None) -> FastAPI:
     def health() -> dict[str, Any]:
         clf = state["classifier"]
         return {
-            "status": "ok" if clf is not None else "degraded",
+            "status": "ok" if clf is not None else ("loading" if state["loading"] else "degraded"),
             "model_loaded": clf is not None,
             "model_name": clf.meta.get("model_name", "CampusNav-ResNet18") if clf else None,
             "model_source": clf.source if clf else None,
